@@ -45,7 +45,7 @@ jobs:
       fail-fast: false
     steps:
       - name: Setup Flux CLI
-        uses: fluxcd/flux2/action@main
+        uses: fluxcd/flux2/action@6aedc27d4ce7a3966234b8b9be194245ce41103f # main
         with:
           # renovate: datasource=github-releases depName=fluxcd/flux2
           version: 2.7.5
