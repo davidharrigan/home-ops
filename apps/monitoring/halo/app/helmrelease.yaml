@@ -24,7 +24,7 @@ spec:
           collector:
             image: &image
               repository: ghcr.io/davidharrigan/halo
-              tag: 0.1.0
+              tag: 0.1.0@sha256:778c6a2c7f9660a36f320411cefde2a0e3f07094cc3238092a524d0b8993f74e
             # tini stays PID 1 and reaps the git and ssh children the script starts.
             command: ["/sbin/tini", "--", "/app/scripts/entrypoint-collector.sh"]
             env:
