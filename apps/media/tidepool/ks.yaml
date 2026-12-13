@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tidepool
+  namespace: flux-system
+spec:
+  targetNamespace: media
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: tidepool
+  components:
+    - ../../../../components/volsync
+  path: ./apps/media/tidepool/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-cluster
+  postBuild:
+    substitute:
+      APP: tidepool
+      VOLSYNC_CAPACITY: 2Gi
+  wait: false
+  interval: 1h
+  timeout: 15m
