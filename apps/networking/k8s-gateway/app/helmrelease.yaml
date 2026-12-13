@@ -26,9 +26,34 @@ spec:
     keepHistory: false
   values:
     fullnameOverride: k8s-gateway
-    domain: "${SECRET_DOMAIN}"
-    watchedResources: ["HTTPRoute", "Service"]
-    # ttl: 1
+    # The chart's default server block with the zone set to our domain.
+    servers:
+      - zones:
+          - zone: .
+            use_tcp: true
+        port: 53
+        plugins:
+          - name: errors
+          - name: health
+            configBlock: |-
+              lameduck 10s
+          - name: ready
+          - name: k8s_gateway
+            parameters: "${SECRET_DOMAIN}"
+            configBlock: |-
+              apex dns.${SECRET_DOMAIN}
+              ttl 30
+              resources Service HTTPRoute
+              fallthrough in-addr.arpa ip6.arpa
+          - name: prometheus
+            parameters: 0.0.0.0:9153
+          - name: forward
+            parameters: . /etc/resolv.conf
+          - name: cache
+            parameters: 30
+          - name: loop
+          - name: reload
+          - name: loadbalance
     service:
       type: LoadBalancer
       port: 53
