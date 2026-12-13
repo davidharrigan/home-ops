@@ -1,0 +1,196 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: halo
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  values:
+    controllers:
+      halo:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          collector:
+            image:
+              repository: ghcr.io/davidharrigan/halo
+              tag: 0.1.0
+            command: ["/app/scripts/entrypoint-collector.sh"]
+            env:
+              HOME: /tmp
+              HALO_DATA_DIR: /data
+              HALO_INTERVAL: 15m
+              HALO_CLUSTER_GIT_URL: https://github.com/davidharrigan/home-ops.git
+              HALO_HOME_DEPLOY_KEY: /secrets/deploy-key
+            envFrom:
+              - secretRef:
+                  name: halo-secret
+                  optional: true
+            probes:
+              liveness: &noprobe { enabled: false }
+              readiness: *noprobe
+              startup: *noprobe
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 25m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+          viewer:
+            image:
+              repository: ghcr.io/davidharrigan/halo
+              tag: 0.1.0
+            args: ["serve", "--port", "8080", "--graph", "/data/graph.json"]
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: &port 8080
+                  initialDelaySeconds: 0
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probes
+              startup: *noprobe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+    defaultPodOptions:
+      # The ServiceAccount token reaches the collector alone, through the
+      # projected volume below. The viewer container holds no credential.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    serviceAccount:
+      halo: {}
+    rbac:
+      roles:
+        halo:
+          type: ClusterRole
+          rules:
+            - apiGroups: [""]
+              resources: ["nodes", "namespaces", "pods", "services"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["apps"]
+              resources: ["deployments", "statefulsets", "daemonsets"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["batch"]
+              resources: ["cronjobs", "jobs"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["networking.k8s.io"]
+              resources: ["ingresses"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["kustomize.toolkit.fluxcd.io"]
+              resources: ["kustomizations"]
+              verbs: ["get", "list", "watch"]
+            - apiGroups: ["helm.toolkit.fluxcd.io"]
+              resources: ["helmreleases"]
+              verbs: ["get", "list", "watch"]
+      bindings:
+        halo:
+          type: ClusterRoleBinding
+          roleRef:
+            identifier: halo
+          subjects:
+            - identifier: halo
+    service:
+      app:
+        controller: halo
+        ports:
+          http:
+            port: *port
+    ingress:
+      app:
+        className: "internal"
+        hosts:
+          - host: &host "halo.${SECRET_DOMAIN}"
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - *host
+    persistence:
+      data:
+        type: emptyDir
+        sizeLimit: 512Mi
+        advancedMounts:
+          halo:
+            collector:
+              - path: /data
+            viewer:
+              - path: /data
+                readOnly: true
+      tmp:
+        type: emptyDir
+        advancedMounts:
+          halo:
+            collector:
+              - path: /tmp
+      deploy-key:
+        type: custom
+        volumeSpec:
+          secret:
+            secretName: halo-secret
+            optional: true
+            defaultMode: 256 # 0400
+            items:
+              - key: HALO_HOME_DEPLOY_KEY
+                path: deploy-key
+        advancedMounts:
+          halo:
+            collector:
+              - path: /secrets
+                readOnly: true
+      serviceaccount-token:
+        type: custom
+        volumeSpec:
+          projected:
+            defaultMode: 420 # 0644
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3607
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        fieldPath: metadata.namespace
+        advancedMounts:
+          halo:
+            collector:
+              - path: /var/run/secrets/kubernetes.io/serviceaccount
+                readOnly: true
