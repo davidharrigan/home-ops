@@ -95,7 +95,7 @@ spec:
           type: ClusterRole
           rules:
             - apiGroups: [""]
-              resources: ["nodes", "namespaces", "pods", "services"]
+              resources: ["nodes", "pods", "services"]
               verbs: ["get", "list", "watch"]
             - apiGroups: ["apps"]
               resources: ["deployments", "statefulsets", "daemonsets"]
