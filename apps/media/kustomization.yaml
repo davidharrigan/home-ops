@@ -18,4 +18,5 @@ resources:
   - ./sonarr/ks.yaml
   - ./tautulli/ks.yaml
   - ./tautulli-exporter/ks.yaml
+  - ./tidepool/ks.yaml
   - ./immich/ks.yaml
