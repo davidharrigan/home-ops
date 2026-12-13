@@ -3,7 +3,6 @@ set quiet := true
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
 # Configuration
-talos_version := "v1.12.0"
 architecture := "amd64"
 cluster_name := "home-cluster"
 cluster_endpoint := "k8s-vip.lan"
@@ -19,6 +18,10 @@ output_dir := talos_dir / "generated"
 secrets_file := talos_dir / "secret.sops.yaml"
 schematic_file := talos_dir / "schematic.yaml"
 downloads_dir := talos_dir / "downloads"
+
+# The installer image in common.yaml pins the Talos version and schematic
+installer_image := `yq '.machine.install.image | select(. != null)' patches/common.yaml`
+talos_version := replace_regex(installer_image, '^.*:', '')
 
 tempdir := `mktemp -d`
 secrets_tmpfile := join(tempdir, "talos-" + sha256_file(secrets_file) + ".yaml")
@@ -204,3 +207,8 @@ usb device file=schematic_file:
 apply node *args:
     talosctl apply-config -n "{{ node }}.lan" --file="{{ output_dir }}/{{ node }}.yaml" {{ args }}
     just log "Config applied to {{ node }}"
+
+[doc('Upgrade a node to the installer image in common.yaml')]
+upgrade node: (node-exists node)
+    talosctl upgrade -n "{{ node }}.lan" --image="{{ installer_image }}"
+    just log "Upgraded {{ node }} to {{ talos_version }}"

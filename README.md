@@ -111,11 +111,11 @@ kubectl get ks -A  # Kustomizations
 # Show cluster info
 just talos info
 
-# Generate machine configs
-just talos genconfig
+# Generate machine configs and talosconfig
+just talos gen
 
-# Generate custom installer image URL
-just talos genimage
+# Get the schematic ID from the Image Factory
+just talos schematic
 
 # Clean generated configs
 just talos clean
@@ -123,13 +123,18 @@ just talos clean
 
 ## System extensions
 
-System extensions can only be installed on install or upgrade:
+System extensions and kernel arguments come from the schematic in
+`cluster/talos/schematic.yaml`. They are installed on install or upgrade.
+`machine.install.image` in `cluster/talos/patches/common.yaml` pins the
+installer image: the schematic ID and the Talos version.
+
+To upgrade, set the version in that image, then upgrade one node at a time:
 
 ```bash
-talosctl -e <endpoint> -n <node> upgrade --image=ghcr.io/siderolabs/installer:<talos version>
+just talos upgrade k8s-1
 
 # Check status
-talosctl -e <endpoint> -n <node> get extensions
+talosctl -n k8s-1.lan get extensions
 ```
 
 ## Thanks
