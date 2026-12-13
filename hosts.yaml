@@ -1,5 +1,0 @@
----
-db:
-  hosts:
-    data-1:
-      ansible_host: data-1.lan
