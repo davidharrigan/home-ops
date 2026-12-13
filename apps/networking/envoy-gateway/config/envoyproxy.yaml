@@ -1,0 +1,48 @@
+---
+# One EnvoyProxy per Gateway gives each Envoy Service a fixed name and IP.
+# Cilium L2 announcements require externalTrafficPolicy: Cluster.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: internal
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 1
+        container:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              memory: 500Mi
+      envoyService:
+        name: envoy-internal
+        externalTrafficPolicy: Cluster
+        annotations:
+          lbipam.cilium.io/ips: "192.168.42.50"
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: external
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 1
+        container:
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              memory: 500Mi
+      envoyService:
+        name: envoy-external
+        externalTrafficPolicy: Cluster
+        annotations:
+          lbipam.cilium.io/ips: "192.168.42.51"

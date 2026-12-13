@@ -63,26 +63,18 @@ spec:
           http:
             port: *port
 
-    ingress:
+    route:
       app:
-        className: "internal"
-        annotations:
-          hajimari.io/enable: "true"
-          hajimari.io/icon: "cloud-download"
-          nginx.ingress.kubernetes.io/configuration-snippet: |
-            proxy_set_header Accept-Encoding "";
-            sub_filter '</head>' '<link rel="stylesheet" type="text/css" href="https://theme-park.dev/css/base/sabnzbd/nord.css"></head>';
-            sub_filter_once on;
-        hosts:
-          - host: &host "sabnzbd.${SECRET_DOMAIN}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
+        hostnames:
+          - "sabnzbd.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
 
     persistence:
       config:
