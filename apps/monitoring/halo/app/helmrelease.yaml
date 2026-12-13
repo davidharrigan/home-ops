@@ -80,6 +80,8 @@ spec:
       # The ServiceAccount token reaches the collector alone, through the
       # projected volume below. The viewer container holds no credential.
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: halo-ghcr-secret
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534
