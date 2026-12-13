@@ -1,0 +1,38 @@
+---
+# https://docs.cilium.io/en/v1.19/security/policy/deny/
+# Only the Halo pod may open connections to the Omada controller. The router
+# sees every pod as its node, so the cluster is where one pod is told from
+# another. Each rule turns default deny off, so it changes nothing else for the
+# pods it selects.
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: omada-controller-halo-only
+specs:
+  - description: Pods not named halo cannot reach the Omada controller
+    endpointSelector:
+      matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: NotIn
+          values: ["halo"]
+    enableDefaultDeny:
+      egress: false
+      ingress: false
+    egressDeny:
+      - toCIDR:
+          - "${SECRET_OMADA_CONTROLLER_IP}/32"
+  - description: Pods named halo outside monitoring cannot reach the Omada controller
+    endpointSelector:
+      matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: In
+          values: ["halo"]
+        - key: io.kubernetes.pod.namespace
+          operator: NotIn
+          values: ["monitoring"]
+    enableDefaultDeny:
+      egress: false
+      ingress: false
+    egressDeny:
+      - toCIDR:
+          - "${SECRET_OMADA_CONTROLLER_IP}/32"
