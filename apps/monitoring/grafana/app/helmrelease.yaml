@@ -176,6 +176,10 @@ spec:
             jsonData:
               timeInterval: 1m
 
+    # The ReadWriteOnce volume attaches to one pod at a time.
+    deploymentStrategy:
+      type: Recreate
+
     persistence:
       enabled: true
       type: pvc
