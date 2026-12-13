@@ -1,0 +1,93 @@
+---
+# The apps defined in the private repository davidharrigan/home. Its deploy key
+# is the 1Password item `home-deploy-key`, with the fields `identity` (the
+# private key) and `known_hosts`.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: home-deploy-key
+  namespace: flux-system
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: onepassword
+    kind: ClusterSecretStore
+  target:
+    name: home-deploy-key
+  data:
+    - secretKey: identity
+      remoteRef:
+        key: home-deploy-key
+        property: identity
+    - secretKey: known_hosts
+      remoteRef:
+        key: home-deploy-key
+        property: known_hosts
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/source.toolkit.fluxcd.io/gitrepository_v1.json
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: home
+  namespace: flux-system
+spec:
+  interval: 1h
+  ref:
+    branch: main
+  url: "ssh://git@github.com/davidharrigan/home"
+  secretRef:
+    name: home-deploy-key
+  ignore: |
+    # exclude all
+    /*
+    # include apps/kustomization.yaml and each app's deploy/ folder
+    !/apps
+    /apps/*/*
+    !/apps/*/deploy
+  # The apps use the components of this repository, such as volsync.
+  include:
+    - repository:
+        name: home-cluster
+      fromPath: components
+      toPath: components
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: home-apps
+  namespace: flux-system
+spec:
+  interval: 1h
+  path: ./apps
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home
+  decryption:
+    provider: sops
+    secretRef:
+      name: age-key
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: cluster-secrets
+  patches:
+    - patch: |-
+        apiVersion: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        metadata:
+          name: not-used
+        spec:
+          decryption:
+            provider: sops
+            secretRef:
+              name: age-key
+          postBuild:
+            substituteFrom:
+              - kind: Secret
+                name: cluster-secrets
+      target:
+        group: kustomize.toolkit.fluxcd.io
+        kind: Kustomization
+        labelSelector: substitution.flux.home.arpa/disabled notin (true)
