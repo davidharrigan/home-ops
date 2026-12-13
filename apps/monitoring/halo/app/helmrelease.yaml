@@ -22,7 +22,7 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           collector:
-            image:
+            image: &image
               repository: ghcr.io/davidharrigan/halo
               tag: 0.1.0
             # tini stays PID 1 and reaps the git and ssh children the script starts.
@@ -51,9 +51,7 @@ spec:
               limits:
                 memory: 512Mi
           viewer:
-            image:
-              repository: ghcr.io/davidharrigan/halo
-              tag: 0.1.0
+            image: *image
             args: ["serve", "--port", "8080", "--graph", "/data/out/graph.json"]
             probes:
               liveness: &probes
@@ -150,6 +148,7 @@ spec:
               - path: /data
       out:
         type: emptyDir
+        sizeLimit: 64Mi
         advancedMounts:
           halo:
             collector:
@@ -159,6 +158,7 @@ spec:
                 readOnly: true
       tmp:
         type: emptyDir
+        sizeLimit: 64Mi
         advancedMounts:
           halo:
             collector:
