@@ -124,8 +124,8 @@ just talos clean
 ## System extensions
 
 System extensions and kernel arguments come from the schematic in
-`cluster/talos/schematic.yaml`. They are installed on install or upgrade.
-`machine.install.image` in `cluster/talos/patches/common.yaml` pins the
+`talos/schematic.yaml`. They are installed on install or upgrade.
+`machine.install.image` in `talos/patches/common.yaml` pins the
 installer image: the schematic ID and the Talos version.
 
 To upgrade, set the version in that image, then upgrade one node at a time:

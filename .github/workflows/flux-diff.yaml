@@ -25,7 +25,9 @@ jobs:
         with:
           filters: |
             cluster:
-              - 'cluster/**'
+              - 'apps/**'
+              - 'components/**'
+              - 'flux/**'
               - '.github/workflows/flux-diff.yaml'
 
   flux-diff:
@@ -54,7 +56,7 @@ jobs:
         uses: allenporter/flux-local/action/diff@92d3a538c009c3fec120fbf50f6ef33b3e0a569c # 8.4.0
         id: diff
         with:
-          path: cluster/flux
+          path: flux
           resource: ${{ matrix.resource }}
           live-branch: main
           sources: home-cluster
