@@ -15,6 +15,67 @@ spec:
         kind: HelmRepository
         name: bjw-s
         namespace: flux-system
+  # The app-template schema has no `optional` on secretKeyRef, so the patch adds
+  # it: a missing halo-secret or 1Password field leaves the variable unset.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: halo
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: halo
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: collector
+                        env:
+                        - name: HALO_HOME_GIT_URL
+                          valueFrom:
+                            secretKeyRef:
+                              name: halo-secret
+                              key: HALO_HOME_GIT_URL
+                              optional: true
+                        - name: OMADA_URL
+                          valueFrom:
+                            secretKeyRef:
+                              name: halo-secret
+                              key: OMADA_URL
+                              optional: true
+                        - name: OMADA_OPENAPI_CLIENT_ID
+                          valueFrom:
+                            secretKeyRef:
+                              name: halo-secret
+                              key: OMADA_OPENAPI_CLIENT_ID
+                              optional: true
+                        - name: OMADA_OPENAPI_CLIENT_SECRET
+                          valueFrom:
+                            secretKeyRef:
+                              name: halo-secret
+                              key: OMADA_OPENAPI_CLIENT_SECRET
+                              optional: true
+                        - name: TAILSCALE_OAUTH_CLIENT_ID
+                          valueFrom:
+                            secretKeyRef:
+                              name: halo-secret
+                              key: TAILSCALE_OAUTH_CLIENT_ID
+                              optional: true
+                        - name: TAILSCALE_OAUTH_CLIENT_SECRET
+                          valueFrom:
+                            secretKeyRef:
+                              name: halo-secret
+                              key: TAILSCALE_OAUTH_CLIENT_SECRET
+                              optional: true
+                        - name: CLOUDFLARE_API_TOKEN
+                          valueFrom:
+                            secretKeyRef:
+                              name: halo-secret
+                              key: CLOUDFLARE_API_TOKEN
+                              optional: true
   values:
     controllers:
       halo:
@@ -32,10 +93,41 @@ spec:
               HALO_INTERVAL: 15m
               HALO_CLUSTER_GIT_URL: https://github.com/davidharrigan/home-ops.git
               HALO_HOME_DEPLOY_KEY: /secrets/deploy-key
-            envFrom:
-              - secretRef:
-                  name: halo-secret
-                  optional: true
+              HALO_HOME_GIT_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: halo-secret
+                    key: HALO_HOME_GIT_URL
+              OMADA_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: halo-secret
+                    key: OMADA_URL
+              OMADA_OPENAPI_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: halo-secret
+                    key: OMADA_OPENAPI_CLIENT_ID
+              OMADA_OPENAPI_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: halo-secret
+                    key: OMADA_OPENAPI_CLIENT_SECRET
+              TAILSCALE_OAUTH_CLIENT_ID:
+                valueFrom:
+                  secretKeyRef:
+                    name: halo-secret
+                    key: TAILSCALE_OAUTH_CLIENT_ID
+              TAILSCALE_OAUTH_CLIENT_SECRET:
+                valueFrom:
+                  secretKeyRef:
+                    name: halo-secret
+                    key: TAILSCALE_OAUTH_CLIENT_SECRET
+              CLOUDFLARE_API_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: halo-secret
+                    key: CLOUDFLARE_API_TOKEN
             probes:
               liveness: &noprobe { enabled: false }
               readiness: *noprobe
@@ -54,7 +146,7 @@ spec:
             image:
               repository: ghcr.io/davidharrigan/halo
               tag: 0.1.0
-            args: ["serve", "--port", "8080", "--graph", "/data/graph.json"]
+            args: ["serve", "--port", "8080", "--graph", "/data/out/graph.json"]
             probes:
               liveness: &probes
                 enabled: true
@@ -101,7 +193,7 @@ spec:
               resources: ["deployments", "statefulsets", "daemonsets"]
               verbs: ["get", "list", "watch"]
             - apiGroups: ["batch"]
-              resources: ["cronjobs", "jobs"]
+              resources: ["cronjobs"]
               verbs: ["get", "list", "watch"]
             - apiGroups: ["networking.k8s.io"]
               resources: ["ingresses"]
@@ -147,7 +239,8 @@ spec:
             collector:
               - path: /data
             viewer:
-              - path: /data
+              - path: /data/out
+                subPath: out
                 readOnly: true
       tmp:
         type: emptyDir
@@ -161,9 +254,9 @@ spec:
           secret:
             secretName: halo-secret
             optional: true
-            defaultMode: 256 # 0400
+            defaultMode: 256  # 0400
             items:
-              - key: HALO_HOME_DEPLOY_KEY
+              - key: deploy-key
                 path: deploy-key
         advancedMounts:
           halo:
@@ -174,7 +267,7 @@ spec:
         type: custom
         volumeSpec:
           projected:
-            defaultMode: 420 # 0644
+            defaultMode: 420  # 0644
             sources:
               - serviceAccountToken:
                   path: token
