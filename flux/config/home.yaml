@@ -40,10 +40,12 @@ spec:
   ignore: |
     # exclude all
     /*
-    # include apps/kustomization.yaml and each app's deploy/ folder
+    # include apps/kustomization.yaml, each app's deploy/ folder and the
+    # components/ that spec.include adds
     !/apps
     /apps/*/*
     !/apps/*/deploy
+    !/components
   # The apps use the components of this repository, such as volsync.
   include:
     - repository:
