@@ -47,6 +47,6 @@ override.tf.json
 .terraformrc
 terraform.rc
 
-cluster/talos/generated
-cluster/talos/downloads
+talos/generated
+talos/downloads
 certs/

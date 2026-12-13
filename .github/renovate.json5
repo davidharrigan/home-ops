@@ -61,13 +61,13 @@
   suppressNotifications: ["prIgnoreNotification", "prEditedNotification"],
   rebaseWhen: "conflicted",
   flux: {
-    managerFilePatterns: ["/(^|/)cluster/.+\\.ya?ml(?:\\.j2)?$/"],
+    managerFilePatterns: ["/^(apps|bootstrap|components|flux|talos)/.+\\.ya?ml(?:\\.j2)?$/"],
   },
   "helm-values": {
-    managerFilePatterns: ["/(^|/)cluster/.+\\.ya?ml(?:\\.j2)?$/"],
+    managerFilePatterns: ["/^(apps|bootstrap|components|flux|talos)/.+\\.ya?ml(?:\\.j2)?$/"],
   },
   kubernetes: {
-    managerFilePatterns: ["/(^|/)cluster/.+\\.ya?ml(?:\\.j2)?$/"],
+    managerFilePatterns: ["/^(apps|bootstrap|components|flux|talos)/.+\\.ya?ml(?:\\.j2)?$/"],
   },
   ignorePaths: ["**/*.sops.*"],
 }

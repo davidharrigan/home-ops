@@ -1,6 +1,6 @@
 ---
 creation_rules:
-  - path_regex: cluster/.*\.ya?ml
+  - path_regex: (apps|bootstrap|components|flux|talos)/.*\.ya?ml
     encrypted_regex: "^(data|stringData)$"
     age: >-
       age1cyfh7x9qffez0eutk5c928m42k3kftjjwn8qveledrzl83y3544s5yjm8q

@@ -3,17 +3,17 @@ set quiet := true
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
 root_dir := justfile_dir()
-talos_dir := root_dir / "cluster/talos"
+talos_dir := root_dir / "talos"
 
 config_dir := talos_dir / "generated"
 export TALOS_CONFIG_DIR := config_dir
 
-talosconfig := root_dir / "cluster/talos/generated/talosconfig"
+talosconfig := root_dir / "talos/generated/talosconfig"
 export TALOSCONFIG := talosconfig
 
 # Modules
-mod talos 'cluster/talos/mod.just'
-mod bootstrap 'cluster/bootstrap/mod.just'
+mod talos 'talos/mod.just'
+mod bootstrap 'bootstrap/mod.just'
 
 
 [private]
