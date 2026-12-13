@@ -10,12 +10,6 @@ kubeconfig
 .config.env
 *.agekey
 
-### Ansible ###
-*.retry
-xanmanning.k3s
-geerlingguy.docker
-geerlingguy.postgresql
-
 ### Terraform ###
 # Local .terraform directories
 **/.terraform/*
