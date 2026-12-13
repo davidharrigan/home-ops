@@ -4,6 +4,9 @@ kind: Kustomization
 metadata:
   name: halo
   namespace: flux-system
+  annotations:
+    # cluster-apps leaves this object in place when it no longer declares it.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   path: ./apps/monitoring/halo/app
   targetNamespace: monitoring

@@ -4,6 +4,9 @@ kind: Kustomization
 metadata:
   name: tidepool
   namespace: flux-system
+  annotations:
+    # cluster-apps leaves this object in place when it no longer declares it.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   targetNamespace: media
   commonMetadata:
