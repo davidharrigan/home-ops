@@ -79,19 +79,17 @@ spec:
       defaultPodOptions:
         nodeSelector:
           intel.feature.node.kubernetes.io/gpu: "true"
-      ingress:
+      route:
         main:
-          enabled: true
-          className: internal
-          hosts:
-            - host: &host "photos.${SECRET_DOMAIN}"
-              paths:
-                - path: /
-                  service:
-                    identifier: main
-          tls:
-            - hosts:
-                - *host
+          hostnames:
+            - "photos.${SECRET_DOMAIN}"
+          parentRefs:
+            - name: internal
+              namespace: networking
+              sectionName: https
+          rules:
+            - backendRefs:
+                - identifier: main
 
     machine-learning:
       enabled: true

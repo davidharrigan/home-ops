@@ -134,10 +134,6 @@ spec:
               value: Prometheus
           gnetId: 17457
           revision: 6
-        nginx-ingress:
-          datasource: Prometheus
-          gnetId: 9614
-          revision: 1
 
     grafana.ini:
       server:
@@ -212,15 +208,15 @@ spec:
     serviceMonitor:
       enabled: true
 
-    ingress:
-      enabled: true
-      ingressClassName: internal
-      hosts:
-        - &host "grafana.${SECRET_DOMAIN}"
-      tls:
-        - hosts:
-            - *host
-          secretName: grafana-tls
+    route:
+      main:
+        enabled: true
+        hostnames:
+          - "grafana.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
 
     serviceAccount:
       create: true

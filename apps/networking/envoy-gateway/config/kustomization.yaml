@@ -4,3 +4,7 @@ kind: Kustomization
 namespace: networking
 resources:
   - ./certificate.yaml
+  - ./envoyproxy.yaml
+  - ./gateways.yaml
+  - ./policies.yaml
+  - ./monitoring.yaml

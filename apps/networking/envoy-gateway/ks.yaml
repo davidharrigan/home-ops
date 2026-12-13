@@ -3,46 +3,28 @@
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: nginx-shared
+  name: envoy-gateway
+  namespace: flux-system
+spec:
+  path: ./apps/networking/envoy-gateway/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-cluster
+  wait: true
+  interval: 1h
+---
+# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-gateway-config
   namespace: flux-system
 spec:
   dependsOn:
+    - name: envoy-gateway
     - name: cert-manager-issuers
-  path: ./apps/networking/nginx/shared
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: home-cluster
-  wait: true
-  interval: 1h
----
-# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: nginx-internal
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: nginx-shared
-  path: ./apps/networking/nginx/internal
-  prune: true
-  sourceRef:
-    kind: GitRepository
-    name: home-cluster
-  wait: true
-  interval: 1h
----
-# yaml-language-server: $schema=https://kubernetes-schemas.devbu.io/kustomize.toolkit.fluxcd.io/kustomization_v1.json
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: nginx-external
-  namespace: flux-system
-spec:
-  dependsOn:
-    - name: nginx-shared
-  path: ./apps/networking/nginx/external
+  path: ./apps/networking/envoy-gateway/config
   prune: true
   sourceRef:
     kind: GitRepository

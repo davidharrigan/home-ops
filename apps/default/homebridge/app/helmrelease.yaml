@@ -59,16 +59,15 @@ spec:
           http:
             port: 8581
 
-    ingress:
+    route:
       app:
-        className: internal
-        hosts:
-          - host: &host "homebridge.${SECRET_DOMAIN}"
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - *host
+        hostnames:
+          - "homebridge.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http

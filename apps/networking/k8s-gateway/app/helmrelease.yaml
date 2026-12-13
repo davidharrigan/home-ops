@@ -27,6 +27,7 @@ spec:
   values:
     fullnameOverride: k8s-gateway
     domain: "${SECRET_DOMAIN}"
+    watchedResources: ["HTTPRoute", "Service"]
     # ttl: 1
     service:
       type: LoadBalancer

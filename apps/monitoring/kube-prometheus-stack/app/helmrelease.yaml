@@ -128,16 +128,15 @@ spec:
     alertmanager:
       fullnameOverride: alertmanager
       enabled: true
-      ingress:
-        enabled: true
-        pathType: Prefix
-        ingressClassName: "internal"
-        hosts:
-          - &host "alertmanager.${SECRET_DOMAIN}"
-        tls:
-          - hosts:
-              - *host
-            secretName: "alertmanager-tls"
+      route:
+        main:
+          enabled: true
+          hostnames:
+            - "alertmanager.${SECRET_DOMAIN}"
+          parentRefs:
+            - name: internal
+              namespace: networking
+              sectionName: https
       alertmanagerSpec:
         replicas: 1
         resources:
@@ -159,21 +158,15 @@ spec:
                   storage: 1Gi
 
     prometheus:
-      ingress:
-        enabled: true
-        pathType: Prefix
-        ingressClassName: "internal"
-        annotations:
-          hajimari.io/enable: "true"
-          hajimari.io/icon: "database-import-outline"
-          hajimari.io/appName: "Prometheus"
-          hajimari.io/group: "System"
-        hosts:
-          - &host "prometheus.${SECRET_DOMAIN}"
-        tls:
-          - hosts:
-              - *host
-            secretName: "prometheus-tls"
+      route:
+        main:
+          enabled: true
+          hostnames:
+            - "prometheus.${SECRET_DOMAIN}"
+          parentRefs:
+            - name: internal
+              namespace: networking
+              sectionName: https
       prometheusSpec:
         replicas: 1
         replicaExternalLabelName: "replica"
