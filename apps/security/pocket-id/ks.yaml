@@ -1,0 +1,27 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: pocket-id
+  namespace: flux-system
+spec:
+  dependsOn:
+    - name: security-volsync-secrets
+  targetNamespace: security
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: pocket-id
+  components:
+    - ../../../../components/volsync
+  path: ./apps/security/pocket-id/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: home-cluster
+  postBuild:
+    substitute:
+      APP: pocket-id
+      VOLSYNC_CAPACITY: 1Gi
+  wait: false
+  interval: 1h
+  timeout: 15m
