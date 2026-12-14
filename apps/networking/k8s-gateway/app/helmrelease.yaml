@@ -44,11 +44,15 @@ spec:
               apex dns.${SECRET_DOMAIN}
               ttl 30
               resources Service HTTPRoute
-              fallthrough in-addr.arpa ip6.arpa
+              gatewayClasses envoy-internal
+              fallthrough
           - name: prometheus
             parameters: 0.0.0.0:9153
+          # Names without an internal route fall through to public DNS, so
+          # home devices reach external-only apps through Cloudflare. The
+          # router forwards the domain back here, so it can't be the upstream.
           - name: forward
-            parameters: . /etc/resolv.conf
+            parameters: . 1.1.1.1 1.0.0.1
           - name: cache
             parameters: 30
           - name: loop
