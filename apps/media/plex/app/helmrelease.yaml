@@ -68,7 +68,12 @@ spec:
       app:
         hostnames:
           - "plex.${SECRET_DOMAIN}"
+        # internal serves home devices directly; external serves the internet
+        # through the Cloudflare tunnel.
         parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
           - name: external
             namespace: networking
             sectionName: https

@@ -6,13 +6,22 @@ metadata:
 spec:
   controllerName: gateway.envoyproxy.io/gatewayclass-controller
 ---
+# The class of the internal Gateway alone, so k8s-gateway can answer LAN DNS for
+# internal routes and leave every other name to public DNS.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy-internal
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+---
 # LAN-only apps. k8s-gateway resolves their hostnames to this Gateway's IP.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: internal
 spec:
-  gatewayClassName: envoy
+  gatewayClassName: envoy-internal
   infrastructure:
     parametersRef:
       group: gateway.envoyproxy.io
