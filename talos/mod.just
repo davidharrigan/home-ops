@@ -15,7 +15,8 @@ talos_dir := root_dir / "talos"
 patches_dir := talos_dir / "patches"
 machines_dir := talos_dir / "machines"
 output_dir := talos_dir / "generated"
-secrets_file := talos_dir / "secret.sops.yaml"
+# The secret bundle is kept in the private repository that holds this one as a submodule.
+secrets_file := root_dir / "../infra/talos/secret.sops.yaml"
 schematic_file := talos_dir / "schematic.yaml"
 downloads_dir := talos_dir / "downloads"
 
