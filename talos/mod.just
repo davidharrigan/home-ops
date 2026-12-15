@@ -104,7 +104,7 @@ gen: gen-config gen-talosconfig
 [private]
 _gen-config *flags: decrypt-secrets
     #!/usr/bin/env bash
-    set -ex pipefail
+    set -euo pipefail
     talosctl gen config {{ cluster_name }} https://{{ cluster_endpoint }}:6443 \
         --with-secrets {{ secrets_tmpfile }} \
         --talos-version {{ config_contract }} \
@@ -140,8 +140,8 @@ gen-talosconfig: output-dir
 
 [doc('Set talosconfig to all machine endpoints and nodes')]
 set-config:
-    talosctl config endpoint "$endpoints" # do not set to VIPs
-    talosctl config nodes $nodes
+    talosctl config endpoint $(just talos endpoints) # do not set to VIPs
+    talosctl config nodes $(just talos nodes)
 
 endpoints:
     #!/usr/bin/env bash
