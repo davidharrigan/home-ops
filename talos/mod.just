@@ -17,6 +17,10 @@ machines_dir := talos_dir / "machines"
 output_dir := talos_dir / "generated"
 # The secret bundle is kept in the private repository that holds this one as a submodule.
 secrets_file := root_dir / "../infra/talos/secret.sops.yaml"
+# The key that encrypts Secrets in etcd, as a KubeEtcdEncryptionConfig document.
+# The patch also deletes `cluster.secretboxEncryptionSecret`, which talosctl
+# writes from the bundle and Talos rejects next to the document.
+etcd_encryption_file := root_dir / "../infra/talos/etcd-encryption.sops.yaml"
 schematic_file := talos_dir / "schematic.yaml"
 downloads_dir := talos_dir / "downloads"
 
@@ -32,6 +36,7 @@ kubernetes_version := "1.35.0"
 
 tempdir := `mktemp -d`
 secrets_tmpfile := join(tempdir, "talos-" + sha256_file(secrets_file) + ".yaml")
+etcd_encryption_tmpfile := join(tempdir, "etcd-encryption.yaml")
 
 [private]
 default:
@@ -41,10 +46,14 @@ default:
 [private]
 decrypt-secrets:
     #!/usr/bin/env bash
-    test -f {{ secrets_tmpfile }} || (sops --decrypt {{ secrets_file }} > {{ secrets_tmpfile }} && (
+    set -euo pipefail
+    test -f {{ secrets_tmpfile }} && exit 0
+    sops --decrypt {{ secrets_file }} > {{ secrets_tmpfile }}
+    sops --decrypt {{ etcd_encryption_file }} > {{ etcd_encryption_tmpfile }}
+    (
         while kill -0 {{ just_pid() }} 2>/dev/null; do sleep 1; done
-        rm -f {{ secrets_tmpfile }}
-    ) &)
+        rm -f {{ secrets_tmpfile }} {{ etcd_encryption_tmpfile }}
+    ) >/dev/null 2>&1 &
 
 [private]
 node-exists node:
@@ -102,6 +111,7 @@ _gen-config *flags: decrypt-secrets
         --kubernetes-version {{ kubernetes_version }} \
         --config-patch @{{ patches_dir }}/common.yaml \
         --config-patch-control-plane @{{ patches_dir }}/controlplane.yaml \
+        --config-patch-control-plane @{{ etcd_encryption_tmpfile }} \
         --force \
         {{ flags }}
 
