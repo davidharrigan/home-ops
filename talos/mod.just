@@ -23,6 +23,12 @@ downloads_dir := talos_dir / "downloads"
 installer_image := `yq '.machine.install.image | select(. != null)' patches/common.yaml`
 talos_version := replace_regex(installer_image, '^.*:', '')
 
+# talosctl writes config in the format of the Talos version the cluster was
+# installed with, whatever version the nodes run now. Kubernetes is upgraded
+# with `talosctl upgrade-k8s`, then pinned here.
+config_contract := "v1.12"
+kubernetes_version := "1.35.0"
+
 tempdir := `mktemp -d`
 secrets_tmpfile := join(tempdir, "talos-" + sha256_file(secrets_file) + ".yaml")
 
@@ -91,6 +97,8 @@ _gen-config *flags: decrypt-secrets
     set -ex pipefail
     talosctl gen config {{ cluster_name }} https://{{ cluster_endpoint }}:6443 \
         --with-secrets {{ secrets_tmpfile }} \
+        --talos-version {{ config_contract }} \
+        --kubernetes-version {{ kubernetes_version }} \
         --config-patch @{{ patches_dir }}/common.yaml \
         --config-patch-control-plane @{{ patches_dir }}/controlplane.yaml \
         --force \
