@@ -19,3 +19,10 @@ apiVersion: v1alpha1
 kind: Layer2VIPConfig
 name: 192.168.42.42
 link: enp2s0
+---
+# EPHEMERAL fills this node's system disk: it was installed without the
+# 100GiB cap that patches/common.yaml sets.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+$patch: delete
