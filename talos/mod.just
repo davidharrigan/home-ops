@@ -15,7 +15,12 @@ talos_dir := root_dir / "talos"
 patches_dir := talos_dir / "patches"
 machines_dir := talos_dir / "machines"
 output_dir := talos_dir / "generated"
-secrets_file := talos_dir / "secret.sops.yaml"
+# The secret bundle is kept in the private repository that holds this one as a submodule.
+secrets_file := root_dir / "../infra/talos/secret.sops.yaml"
+# The key that encrypts Secrets in etcd, as a KubeEtcdEncryptionConfig document.
+# The patch also deletes `cluster.secretboxEncryptionSecret`, which talosctl
+# writes from the bundle and Talos rejects next to the document.
+etcd_encryption_file := root_dir / "../infra/talos/etcd-encryption.sops.yaml"
 schematic_file := talos_dir / "schematic.yaml"
 downloads_dir := talos_dir / "downloads"
 
@@ -23,8 +28,15 @@ downloads_dir := talos_dir / "downloads"
 installer_image := `yq '.machine.install.image | select(. != null)' patches/common.yaml`
 talos_version := replace_regex(installer_image, '^.*:', '')
 
+# talosctl writes config in the format of the Talos version the cluster was
+# installed with, whatever version the nodes run now. Kubernetes is upgraded
+# with `talosctl upgrade-k8s`, then pinned here.
+config_contract := "v1.12"
+kubernetes_version := "1.35.0"
+
 tempdir := `mktemp -d`
 secrets_tmpfile := join(tempdir, "talos-" + sha256_file(secrets_file) + ".yaml")
+etcd_encryption_tmpfile := join(tempdir, "etcd-encryption.yaml")
 
 [private]
 default:
@@ -34,10 +46,14 @@ default:
 [private]
 decrypt-secrets:
     #!/usr/bin/env bash
-    test -f {{ secrets_tmpfile }} || (sops --decrypt {{ secrets_file }} > {{ secrets_tmpfile }} && (
+    set -euo pipefail
+    test -f {{ secrets_tmpfile }} && exit 0
+    sops --decrypt {{ secrets_file }} > {{ secrets_tmpfile }}
+    sops --decrypt {{ etcd_encryption_file }} > {{ etcd_encryption_tmpfile }}
+    (
         while kill -0 {{ just_pid() }} 2>/dev/null; do sleep 1; done
-        rm -f {{ secrets_tmpfile }}
-    ) &)
+        rm -f {{ secrets_tmpfile }} {{ etcd_encryption_tmpfile }}
+    ) >/dev/null 2>&1 &
 
 [private]
 node-exists node:
@@ -88,11 +104,14 @@ gen: gen-config gen-talosconfig
 [private]
 _gen-config *flags: decrypt-secrets
     #!/usr/bin/env bash
-    set -ex pipefail
+    set -euo pipefail
     talosctl gen config {{ cluster_name }} https://{{ cluster_endpoint }}:6443 \
         --with-secrets {{ secrets_tmpfile }} \
+        --talos-version {{ config_contract }} \
+        --kubernetes-version {{ kubernetes_version }} \
         --config-patch @{{ patches_dir }}/common.yaml \
         --config-patch-control-plane @{{ patches_dir }}/controlplane.yaml \
+        --config-patch-control-plane @{{ etcd_encryption_tmpfile }} \
         --force \
         {{ flags }}
 
@@ -121,8 +140,8 @@ gen-talosconfig: output-dir
 
 [doc('Set talosconfig to all machine endpoints and nodes')]
 set-config:
-    talosctl config endpoint "$endpoints" # do not set to VIPs
-    talosctl config nodes $nodes
+    talosctl config endpoint $(just talos endpoints) # do not set to VIPs
+    talosctl config nodes $(just talos nodes)
 
 endpoints:
     #!/usr/bin/env bash

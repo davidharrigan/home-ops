@@ -12,6 +12,18 @@ auto: off
 hostname: k8s-2
 ---
 apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: pgdata
+provisioning:
+  diskSelector:
+    match: system_disk
+  grow: true
+  minSize: 20GiB
+  maxSize: 100GiB
+filesystem:
+  type: xfs
+---
+apiVersion: v1alpha1
 kind: DHCPv4Config
 name: enp44s0
 ---
