@@ -18,21 +18,21 @@ output_dir := talos_dir / "generated"
 # The secret bundle is kept in the private repository that holds this one as a submodule.
 secrets_file := root_dir / "../infra/talos/secret.sops.yaml"
 # The key that encrypts Secrets in etcd, as a KubeEtcdEncryptionConfig document.
-# The patch also deletes `cluster.secretboxEncryptionSecret`, which talosctl
-# writes from the bundle and Talos rejects next to the document.
+# patches/controlplane.yaml deletes the document talosctl writes from the bundle,
+# so this one replaces it.
 etcd_encryption_file := root_dir / "../infra/talos/etcd-encryption.sops.yaml"
 schematic_file := talos_dir / "schematic.yaml"
 downloads_dir := talos_dir / "downloads"
 
 # The installer image in common.yaml pins the Talos version and schematic
-installer_image := `yq '.machine.install.image | select(. != null)' patches/common.yaml`
+installer_image := `yq 'select(.kind == "UnattendedInstallConfig") | .installer.image' patches/common.yaml`
 talos_version := replace_regex(installer_image, '^.*:', '')
 
-# talosctl writes config in the format of the Talos version the cluster was
-# installed with, whatever version the nodes run now. Kubernetes is upgraded
-# with `talosctl upgrade-k8s`, then pinned here.
-config_contract := "v1.12"
-kubernetes_version := "1.35.0"
+# talosctl writes config in the format of this Talos version: the documents and
+# defaults it generates. Kubernetes is upgraded with `talosctl upgrade-k8s`,
+# then pinned here.
+config_contract := "v1.14"
+kubernetes_version := "1.36.8"
 
 tempdir := `mktemp -d`
 secrets_tmpfile := join(tempdir, "talos-" + sha256_file(secrets_file) + ".yaml")
