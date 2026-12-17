@@ -1,0 +1,11 @@
+---
+# Long-lived token for the readonly ServiceAccount. Kubernetes writes the token
+# into this Secret; the manifest holds no value. Deleting the Secret revokes
+# the token.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: readonly-token
+  annotations:
+    kubernetes.io/service-account.name: readonly
+type: kubernetes.io/service-account-token
