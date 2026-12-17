@@ -227,6 +227,23 @@ apply node *args:
     talosctl apply-config -n "{{ node }}.lan" --file="{{ output_dir }}/{{ node }}.yaml" {{ args }}
     just log "Config applied to {{ node }}"
 
+[doc('Print the Kubernetes settings Talos derives for a node, without secrets')]
+config-snapshot node: (node-exists node)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Diff two snapshots to check that a config change kept a node's settings.
+    for r in apiserverconfigs admissioncontrolconfigs auditpolicyconfigs \
+        authenticationconfigs authorizationconfigs controllermanagerconfigs \
+        schedulerconfigs kubeletconfigs kubeletspecs kubeprismconfigs \
+        discoveryconfigs nodelabelspecs nodetaintspecs bootstrapmanifestsconfigs \
+        volumetrimschedules nodeipconfigs kubernetesaccessconfigs; do
+        # A resource type the node's config does not produce prints a comment.
+        out=$(talosctl -n "{{ node }}.lan" get "$r" -o yaml 2>/dev/null) || out=""
+        if [ -z "$out" ]; then echo "# $r: none"; continue; fi
+        echo "$out" | yq 'del(.metadata.version, .metadata.created, .metadata.updated,
+            .metadata.phase, .spec.serviceEncryptionKey)'
+    done
+
 [doc('Upgrade a node to the installer image in common.yaml')]
 upgrade node: (node-exists node)
     talosctl upgrade -n "{{ node }}.lan" --image="{{ installer_image }}"
