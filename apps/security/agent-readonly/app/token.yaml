@@ -1,0 +1,10 @@
+---
+# Long-lived token for agent-readonly. Kubernetes writes the token into this
+# Secret; the manifest holds no value. Deleting the Secret revokes the token.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: agent-readonly-token
+  annotations:
+    kubernetes.io/service-account.name: agent-readonly
+type: kubernetes.io/service-account-token
