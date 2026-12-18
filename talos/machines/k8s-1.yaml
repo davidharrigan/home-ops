@@ -3,8 +3,12 @@ machine:
   type: controlplane
   certSANs:
     - k8s-1.lan
-  install:
-    disk: /dev/nvme0n1
+---
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/nvme0n1"
 ---
 apiVersion: v1alpha1
 kind: HostnameConfig

@@ -1,10 +1,39 @@
 ---
-cluster:
-  allowSchedulingOnControlPlanes: true
-  controlPlane:
-    endpoint: https://k8s-vip.lan:6443
-  network:
-    cni:
-      name: none  # Using Cilium via Flux instead
-  proxy:
-    disabled: true  # Using Cilium kube-proxy replacement
+# Workloads schedule on the control plane nodes.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  $patch: delete
+---
+# Cilium is the CNI, installed via Flux.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+# Cilium replaces kube-proxy.
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+# kube-apiserver rejects anonymous requests on every path, and runs without
+# startup probes, which would need anonymous access to the health endpoints.
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+$patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeAuthenticationConfig
+configuration:
+  anonymous:
+    enabled: false
+  jwt: []
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+startupProbes: false
+---
+# The etcd encryption key comes from the KubeEtcdEncryptionConfig patch in the
+# private repository (see `etcd_encryption_file` in mod.just).
+apiVersion: v1alpha1
+kind: KubeEtcdEncryptionConfig
+$patch: delete

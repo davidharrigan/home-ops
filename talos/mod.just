@@ -18,21 +18,21 @@ output_dir := talos_dir / "generated"
 # The secret bundle is kept in the private repository that holds this one as a submodule.
 secrets_file := root_dir / "../infra/talos/secret.sops.yaml"
 # The key that encrypts Secrets in etcd, as a KubeEtcdEncryptionConfig document.
-# The patch also deletes `cluster.secretboxEncryptionSecret`, which talosctl
-# writes from the bundle and Talos rejects next to the document.
+# patches/controlplane.yaml deletes the document talosctl writes from the bundle,
+# so this one replaces it.
 etcd_encryption_file := root_dir / "../infra/talos/etcd-encryption.sops.yaml"
 schematic_file := talos_dir / "schematic.yaml"
 downloads_dir := talos_dir / "downloads"
 
 # The installer image in common.yaml pins the Talos version and schematic
-installer_image := `yq '.machine.install.image | select(. != null)' patches/common.yaml`
+installer_image := `yq 'select(.kind == "UnattendedInstallConfig") | .installer.image' patches/common.yaml`
 talos_version := replace_regex(installer_image, '^.*:', '')
 
-# talosctl writes config in the format of the Talos version the cluster was
-# installed with, whatever version the nodes run now. Kubernetes is upgraded
-# with `talosctl upgrade-k8s`, then pinned here.
-config_contract := "v1.12"
-kubernetes_version := "1.35.0"
+# talosctl writes config in the format of this Talos version: the documents and
+# defaults it generates. Kubernetes is upgraded with `talosctl upgrade-k8s`,
+# then pinned here.
+config_contract := "v1.14"
+kubernetes_version := "1.36.8"
 
 tempdir := `mktemp -d`
 secrets_tmpfile := join(tempdir, "talos-" + sha256_file(secrets_file) + ".yaml")
@@ -226,6 +226,23 @@ usb device file=schematic_file:
 apply node *args:
     talosctl apply-config -n "{{ node }}.lan" --file="{{ output_dir }}/{{ node }}.yaml" {{ args }}
     just log "Config applied to {{ node }}"
+
+[doc('Print the Kubernetes settings Talos derives for a node, without secrets')]
+config-snapshot node: (node-exists node)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # Diff two snapshots to check that a config change kept a node's settings.
+    for r in apiserverconfigs admissioncontrolconfigs auditpolicyconfigs \
+        authenticationconfigs authorizationconfigs controllermanagerconfigs \
+        schedulerconfigs kubeletconfigs kubeletspecs kubeprismconfigs \
+        discoveryconfigs nodelabelspecs nodetaintspecs bootstrapmanifestsconfigs \
+        volumetrimschedules nodeipconfigs kubernetesaccessconfigs; do
+        # A resource type the node's config does not produce prints a comment.
+        out=$(talosctl -n "{{ node }}.lan" get "$r" -o yaml 2>/dev/null) || out=""
+        if [ -z "$out" ]; then echo "# $r: none"; continue; fi
+        echo "$out" | yq 'del(.metadata.version, .metadata.created, .metadata.updated,
+            .metadata.phase, .spec.serviceEncryptionKey)'
+    done
 
 [doc('Upgrade a node to the installer image in common.yaml')]
 upgrade node: (node-exists node)
