@@ -16,7 +16,3 @@ spec:
   wait: true
   interval: 1h
   timeout: 5m
-  decryption:
-    provider: sops
-    secretRef:
-      name: sops-age
