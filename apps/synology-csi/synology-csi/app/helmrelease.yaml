@@ -39,8 +39,7 @@ spec:
           location: /volume1
           protocol: iscsi
       synology-csi-retain:
-        # TODO: fix me
-        # reclaimPolicy: Retain
+        reclaimPolicy: Retain
         parameters:
           dsm: nas-1.lan
           fsType: ext4
