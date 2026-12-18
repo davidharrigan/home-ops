@@ -34,10 +34,6 @@ spec:
   sourceRef:
     kind: GitRepository
     name: home-cluster
-  decryption:
-    provider: sops
-    secretRef:
-      name: age-key
   postBuild:
     substituteFrom:
       - kind: Secret

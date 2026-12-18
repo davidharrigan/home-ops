@@ -67,10 +67,6 @@ spec:
   sourceRef:
     kind: GitRepository
     name: home
-  decryption:
-    provider: sops
-    secretRef:
-      name: age-key
   postBuild:
     substituteFrom:
       - kind: Secret
@@ -82,10 +78,6 @@ spec:
         metadata:
           name: not-used
         spec:
-          decryption:
-            provider: sops
-            secretRef:
-              name: age-key
           postBuild:
             substituteFrom:
               - kind: Secret
