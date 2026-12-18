@@ -23,7 +23,7 @@ spec:
           effect: "NoSchedule"
       containers:
         - name: generic-device-plugin
-          image: ghcr.io/squat/generic-device-plugin:latest@sha256:6fd8023741b24c0302a97153605ff77f4d55535a4b5a8b0c8502b208e8310525
+          image: ghcr.io/squat/generic-device-plugin:latest@sha256:80bb979734d44e73c1a1905c93c9d84a41dcfd1713b71de16650c66188ae6d55
           args:
             - --device
             - |
