@@ -26,13 +26,9 @@ provisioning:
   minSize: 2GiB
   maxSize: 100GiB
 ---
-# The nodes run without workload isolation. Turning it on takes a reboot of
-# each node.
+# Workload isolation stays off: synology-csi logs in to iSCSI targets by
+# entering iscsid's mount namespace through /proc/<iscsid pid>, and from inside
+# the sandbox it cannot see iscsid, so every volume mount fails.
 apiVersion: v1alpha1
 kind: SecurityProfileConfig
-$patch: delete
----
-# The nodes run without scheduled filesystem trim.
-apiVersion: v1alpha1
-kind: FilesystemTrimConfig
-$patch: delete
+workloadIsolation: false
