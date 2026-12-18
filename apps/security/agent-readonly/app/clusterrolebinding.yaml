@@ -1,0 +1,15 @@
+---
+# `view` reads every namespace except Secrets, and aggregates read access to
+# the Flux and External Secrets resources. It has no exec, port-forward or RBAC.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agent-readonly-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: agent-readonly
+    namespace: security
