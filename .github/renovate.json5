@@ -69,5 +69,4 @@
   kubernetes: {
     managerFilePatterns: ["/^(apps|bootstrap|components|flux|talos)/.+\\.ya?ml(?:\\.j2)?$/"],
   },
-  ignorePaths: ["**/*.sops.*"],
 }

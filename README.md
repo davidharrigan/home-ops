@@ -22,20 +22,11 @@ pre-commit install --install-hooks
 pre-commit run --all-files
 ```
 
-#### Setup Age
+#### Age key
 
-If generating a new keypair, all `*.sops.*` files will need to be re-created.
-
-```bash
-# Create age key pair
-age-keygen -o age.agekey
-```
-
-```bash
-# Move generated key
-mkdir -p ~/.config/sops/age
-mv age.agekey ~/.config/sops/age/home-ops.txt
-```
+`talos/mod.just` decrypts the Talos secrets with SOPS. `.envrc` points
+`SOPS_AGE_KEY_FILE` at `~/.config/sops/age/home-ops.txt`, which must hold the
+Age key those files are encrypted to.
 
 #### Direnv
 
