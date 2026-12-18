@@ -5,8 +5,6 @@
 Thumbs.db
 # k8s
 kubeconfig
-# vscode-sops
-.decrypted~*.yaml
 .config.env
 *.agekey
 
