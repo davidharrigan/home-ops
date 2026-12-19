@@ -32,3 +32,12 @@ provisioning:
 apiVersion: v1alpha1
 kind: SecurityProfileConfig
 workloadIsolation: false
+---
+# Kubelet takes its node IP from the servers network only, so an address
+# from another interface, such as the Tailscale extension's tailscale0,
+# never becomes the node's address.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 192.168.42.0/24
