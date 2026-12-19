@@ -20,3 +20,10 @@ enabled: false
 apiVersion: v1alpha1
 kind: KubeEtcdEncryptionConfig
 $patch: delete
+---
+# etcd advertises its address on the servers network only, for the same
+# reason as KubeNodeConfig's nodeIP in common.yaml.
+cluster:
+  etcd:
+    advertisedSubnets:
+      - 192.168.42.0/24
