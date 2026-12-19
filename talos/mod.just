@@ -21,6 +21,9 @@ secrets_file := root_dir / "../infra/talos/secret.sops.yaml"
 # patches/controlplane.yaml deletes the document talosctl writes from the bundle,
 # so this one replaces it.
 etcd_encryption_file := root_dir / "../infra/talos/etcd-encryption.sops.yaml"
+# The ExtensionServiceConfig for the siderolabs/tailscale extension, with its
+# login key.
+tailscale_file := root_dir / "../infra/talos/tailscale.sops.yaml"
 schematic_file := talos_dir / "schematic.yaml"
 downloads_dir := talos_dir / "downloads"
 
@@ -37,6 +40,7 @@ kubernetes_version := "1.36.8"
 tempdir := `mktemp -d`
 secrets_tmpfile := join(tempdir, "talos-" + sha256_file(secrets_file) + ".yaml")
 etcd_encryption_tmpfile := join(tempdir, "etcd-encryption.yaml")
+tailscale_tmpfile := join(tempdir, "tailscale.yaml")
 
 [private]
 default:
@@ -50,9 +54,10 @@ decrypt-secrets:
     test -f {{ secrets_tmpfile }} && exit 0
     sops --decrypt {{ secrets_file }} > {{ secrets_tmpfile }}
     sops --decrypt {{ etcd_encryption_file }} > {{ etcd_encryption_tmpfile }}
+    sops --decrypt {{ tailscale_file }} > {{ tailscale_tmpfile }}
     (
         while kill -0 {{ just_pid() }} 2>/dev/null; do sleep 1; done
-        rm -f {{ secrets_tmpfile }} {{ etcd_encryption_tmpfile }}
+        rm -f {{ secrets_tmpfile }} {{ etcd_encryption_tmpfile }} {{ tailscale_tmpfile }}
     ) >/dev/null 2>&1 &
 
 [private]
@@ -110,6 +115,7 @@ _gen-config *flags: decrypt-secrets
         --talos-version {{ config_contract }} \
         --kubernetes-version {{ kubernetes_version }} \
         --config-patch @{{ patches_dir }}/common.yaml \
+        --config-patch @{{ tailscale_tmpfile }} \
         --config-patch-control-plane @{{ patches_dir }}/controlplane.yaml \
         --config-patch-control-plane @{{ etcd_encryption_tmpfile }} \
         --force \
