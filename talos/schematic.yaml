@@ -10,3 +10,4 @@ customization:
       - siderolabs/intel-ucode
       - siderolabs/iscsi-tools
       - siderolabs/mei
+      - siderolabs/tailscale    # standby subnet router for 192.168.42.0/24

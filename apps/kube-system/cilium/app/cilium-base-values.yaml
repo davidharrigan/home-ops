@@ -15,9 +15,9 @@ cgroup:
 cluster:
   name: home-cluster
   id: 1
-# Only the wired ports, enp44s0 on k8s-1 and k8s-2 and enp2s0 on k8s-3.
-# Without this list Cilium also attaches to interfaces added later, such as
-# the Tailscale extension's tailscale0.
+# Only the nodes' Ethernet ports: enp44s0 and enp45s0 on k8s-1 and k8s-2,
+# enp2s0 and enp3s0 on k8s-3. Without this list Cilium also attaches to
+# interfaces added later, such as the Tailscale extension's tailscale0.
 devices: enp+
 endpointRoutes:
   enabled: true
