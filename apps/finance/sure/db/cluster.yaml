@@ -1,0 +1,28 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: sure-postgres
+  namespace: finance
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-minimal-trixie@sha256:219bfbb7aba55a5bb19af7e4969aed6c8c88d1b6e86439a38df66ff3ce84fdcd
+  primaryUpdateStrategy: unsupervised
+  # Each instance's volume is tied to one node, so keep them on different nodes.
+  affinity:
+    podAntiAffinityType: required
+  # The sure backup job dumps the database nightly to the sure volume.
+  storage:
+    size: 10Gi
+    storageClass: local-path
+  # Sure needs only pgcrypto, which a database owner may create.
+  bootstrap:
+    initdb:
+      database: sure
+      owner: sure
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 512Mi

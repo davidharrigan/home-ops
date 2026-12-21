@@ -1,0 +1,255 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sure
+  namespace: finance
+spec:
+  interval: 1h
+  # Longer than the startup probe, which leaves 10 minutes for migrations. A
+  # failed upgrade stays in place and is fixed forward: a rollback would run old
+  # code against a migrated database.
+  timeout: 15m
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  values:
+    controllers:
+      sure:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # The volume is ReadWriteOnce, so the app and the worker share one pod.
+        containers:
+          # The image entrypoint migrates the database only for the default
+          # command, ./bin/rails server.
+          app:
+            image: &image
+              repository: ghcr.io/we-promise/sure
+              tag: 2026.12.9@sha256:e0b7770bfcbeb6ea02a9508bd53b12ee20822c1c43111c7e73a204210ab99d67
+            env: &env
+              TZ: America/New_York
+              SELF_HOSTED: "true"
+              APP_DOMAIN: &host budget.${SECRET_DOMAIN}
+              # Turns on the Host header check, which is off when this is unset.
+              ALLOWED_HOSTS: *host
+              DB_HOST: sure-postgres-rw.finance.svc.cluster.local
+              POSTGRES_DB: sure
+              POSTGRES_USER:
+                valueFrom:
+                  secretKeyRef:
+                    name: sure-postgres-app
+                    key: username
+              POSTGRES_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: sure-postgres-app
+                    key: password
+              REDIS_URL: redis://localhost:6379/1
+              ONBOARDING_STATE: closed
+              AUTH_LOCAL_LOGIN_ENABLED: "false"
+              AUTH_PASSKEY_LOGIN_ENABLED: "false"
+              OIDC_ISSUER: https://id.${SECRET_DOMAIN}
+              OIDC_REDIRECT_URI: https://budget.${SECRET_DOMAIN}/auth/openid_connect/callback
+              OIDC_BUTTON_LABEL: Sign in with Pocket ID
+              EXCHANGE_RATE_PROVIDER: yahoo_finance
+              SECURITIES_PROVIDER: yahoo_finance
+              POSTHOG_FEEDBACK_ENABLED: "false"
+            envFrom:
+              - secretRef:
+                  name: sure-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /up
+                    port: &port 3000
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 3
+              readiness: *probe
+              # Allows 10 minutes for migrations.
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /up
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 3
+                  failureThreshold: 60
+            # Ruby refuses a non-sticky emptyDir as its temp dir, so the root
+            # filesystem stays writable.
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 100m
+                memory: 512Mi
+              limits:
+                memory: 1Gi
+          worker:
+            image: *image
+            args: ["bundle", "exec", "sidekiq"]
+            env: *env
+            envFrom:
+              - secretRef:
+                  name: sure-secret
+            probes:
+              liveness: &noProbe
+                enabled: false
+              readiness: *noProbe
+              startup: *noProbe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 50m
+                memory: 384Mi
+              limits:
+                memory: 1Gi
+          # Queue and cache only. A restart loses the queued jobs.
+          valkey:
+            image:
+              repository: docker.io/valkey/valkey
+              tag: 9.2.2-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+            args:
+              - valkey-server
+              - --save
+              - ""
+              - --appendonly
+              - "no"
+              - --maxmemory
+              - 256mb
+              - --maxmemory-policy
+              - noeviction
+              - --bind
+              - 127.0.0.1
+            probes:
+              liveness: *noProbe
+              readiness: *noProbe
+              startup: *noProbe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 320Mi
+      # Dumps the database to the sure volume at 01:30 UTC. VolSync copies the
+      # volume to the NAS at 02:00 UTC, after the dump.
+      backup:
+        type: cronjob
+        cronjob:
+          schedule: "30 1 * * *"
+          timeZone: Etc/UTC
+          concurrencyPolicy: Forbid
+          backoffLimit: 0
+          successfulJobsHistory: 1
+          failedJobsHistory: 3
+          ttlSecondsAfterFinished: 604800
+        pod:
+          restartPolicy: Never
+          # The volume is ReadWriteOnce, so the job runs on the node of the
+          # sure pod.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - topologyKey: kubernetes.io/hostname
+                  labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/instance: sure
+                      app.kubernetes.io/controller: sure
+        containers:
+          app:
+            image: *image
+            command: ["/bin/bash", "-c"]
+            args:
+              # A failed dump exits before the prune, so good dumps stay.
+              - |
+                set -euo pipefail
+                cd /backups
+                stamp=$(date -u +%Y%m%dT%H%M%SZ)
+                partial=.sure-$stamp.partial
+                trap 'rm -f "$partial"' EXIT
+                pg_dump -Fc -f "$partial"
+                mv "$partial" sure-$stamp.dump
+                ls -1 sure-*.dump | sort -r | tail -n +15 | xargs -r rm -f --
+            env:
+              PGHOST: sure-postgres-rw.finance.svc.cluster.local
+              PGDATABASE: sure
+              PGUSER:
+                valueFrom:
+                  secretKeyRef:
+                    name: sure-postgres-app
+                    key: username
+              PGPASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: sure-postgres-app
+                    key: password
+            probes:
+              liveness: *noProbe
+              readiness: *noProbe
+              startup: *noProbe
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+    service:
+      app:
+        controller: sure
+        ports:
+          http:
+            port: *port
+    route:
+      app:
+        hostnames:
+          - *host
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: http
+    persistence:
+      data:
+        existingClaim: sure
+        advancedMounts:
+          sure:
+            app:
+              - path: /rails/storage
+                subPath: storage
+            worker:
+              - path: /rails/storage
+                subPath: storage
+          backup:
+            app:
+              - path: /backups
+                subPath: backups
