@@ -12,12 +12,16 @@ spec:
   chart:
     spec:
       chart: kube-prometheus-stack
-      version: 94.2.0
+      version: 96.9.1
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
         namespace: flux-system
       interval: 1h
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
   values:
     fullnameOverride: prometheus
 
@@ -182,6 +186,7 @@ spec:
           limits:
             memory: 2Gi
         retention: 70d
+        # local-path doesn't enforce the PVC size, so this is what caps disk use.
         retentionSize: "42GB"
         scrapeInterval: 1m
         enableAdminAPI: true
@@ -189,7 +194,7 @@ spec:
         storageSpec:
           volumeClaimTemplate:
             spec:
-              storageClassName: "synology-csi-retain"
+              storageClassName: "local-path"
               resources:
                 requests:
                   storage: 50Gi
