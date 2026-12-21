@@ -5,12 +5,16 @@ metadata:
   name: immich-postgres
   namespace: media
 spec:
-  instances: 1
+  instances: 2
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:18.0-0.5.3@sha256:267f6cbb32af6e109e138a143c7e9dd5d44d68433ec2303f0c30e745c788d1a9
   primaryUpdateStrategy: unsupervised
+  # Each instance's volume is tied to one node, so keep them on different nodes.
+  affinity:
+    podAntiAffinityType: required
+  # Immich dumps the database nightly to backups/ in its library on nas-2.
   storage:
     size: 10Gi
-    storageClass: synology-csi
+    storageClass: local-path
   bootstrap:
     initdb:
       database: immich
