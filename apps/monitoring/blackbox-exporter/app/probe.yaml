@@ -1,0 +1,32 @@
+---
+# Loads each app the way a browser does: DNS, Envoy, the certificate, the app.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: apps
+spec:
+  jobName: uptime
+  interval: 1m
+  scrapeTimeout: 15s
+  module: https_2xx
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      static:
+        - https://alertmanager.${SECRET_DOMAIN}/-/healthy
+        - https://bazarr.${SECRET_DOMAIN}/
+        - https://budget.${SECRET_DOMAIN}/up
+        - https://grafana.${SECRET_DOMAIN}/api/health
+        - https://id.${SECRET_DOMAIN}/healthz
+        - https://photos.${SECRET_DOMAIN}/api/server/ping
+        - https://plex.${SECRET_DOMAIN}/identity
+        - https://prometheus.${SECRET_DOMAIN}/-/healthy
+        - https://prowlarr.${SECRET_DOMAIN}/ping
+        - https://qbittorrent.${SECRET_DOMAIN}/
+        - https://qui.${SECRET_DOMAIN}/health
+        - https://radarr.${SECRET_DOMAIN}/ping
+        - https://request.${SECRET_DOMAIN}/api/v1/status
+        - https://sabnzbd.${SECRET_DOMAIN}/
+        - https://sonarr.${SECRET_DOMAIN}/ping
+        - https://tautulli.${SECRET_DOMAIN}/status

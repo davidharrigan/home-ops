@@ -1,0 +1,35 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: uptime
+spec:
+  groups:
+    - name: uptime
+      rules:
+        - alert: AppDown
+          expr: probe_success{job="uptime"} == 0
+          # Longer than an update takes to move an app's volume between nodes.
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.instance }} is down"
+            description: "{{ $labels.instance }} has not answered for 10 minutes."
+        - alert: UptimeChecksMissing
+          expr: absent(probe_success{job="uptime"})
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Uptime checks are not running"
+            description: "Prometheus has no uptime results. Check the blackbox-exporter pod in monitoring."
+        # cert-manager renews with a third of the lifetime left, 15 days or more.
+        - alert: ServedCertificateExpiringSoon
+          expr: min(probe_ssl_earliest_cert_expiry{job="uptime"}) - time() < 10 * 86400
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "The certificate on the apps expires soon"
+            description: "The certificate Envoy serves expires in {{ $value | humanizeDuration }}. Check the Certificate in networking."
