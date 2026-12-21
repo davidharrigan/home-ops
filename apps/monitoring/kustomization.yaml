@@ -6,6 +6,7 @@ resources:
   - ./namespace.yaml
   # Flux-Kustomizations
   - ./kube-prometheus-stack/ks.yaml
+  - ./blackbox-exporter/ks.yaml
   - ./grafana/ks.yaml
   - ./loki/ks.yaml
   - ./promtail/ks.yaml
