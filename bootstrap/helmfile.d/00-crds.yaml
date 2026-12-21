@@ -27,4 +27,4 @@ releases:
   - name: external-secrets-crds
     namespace: external-secrets
     chart: external-secrets/external-secrets
-    version: 2.15.0
+    version: 3.0.0
