@@ -4,6 +4,7 @@ kind: Kustomization
 namespace: kube-system
 resources:
   - ./helmrelease.yaml
+  - ./httproute.yaml
   - ./l2-policy.yaml
   - ./lb-pool.yaml
 generatorOptions:

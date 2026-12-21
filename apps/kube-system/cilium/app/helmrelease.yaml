@@ -27,8 +27,8 @@ spec:
   valuesFrom:
     - kind: ConfigMap
       name: cilium-base-values
-    # - kind: ConfigMap
-    #   name: cilium-hubble-values
+    - kind: ConfigMap
+      name: cilium-hubble-values
   values:
     operator:
       prometheus:
