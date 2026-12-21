@@ -59,6 +59,9 @@ spec:
     server:
       controllers:
         main:
+          # Immich schedules its nightly database dump only if it gets a database
+          # lock at startup, so the old pod must release the lock first.
+          strategy: Recreate
           containers:
             main:
               image:
