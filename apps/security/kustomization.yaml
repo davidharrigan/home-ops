@@ -7,4 +7,5 @@ resources:
   # Flux-Kustomizations
   - ./volsync-secrets/ks.yaml
   - ./pocket-id/ks.yaml
+  - ./pocket-id-operator/ks.yaml
   - ./readonly/ks.yaml

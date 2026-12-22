@@ -1,0 +1,20 @@
+---
+# Adopts the Pocket ID that pocket-id/ runs. In external mode the operator
+# changes nothing about the deployment; it only manages the clients, users and
+# groups that have a custom resource. A PocketIDOIDCClient whose name matches a
+# client made by hand (Sure's) adopts it and gives it a new secret, so migrate
+# an app only together with its config.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDInstance
+metadata:
+  name: pocket-id
+  namespace: security
+spec:
+  external:
+    # Issuer and login URLs are published from this address.
+    url: https://id.${SECRET_DOMAIN}
+    # API calls go to the in-cluster Service instead of through the gateway.
+    apiUrl: http://pocket-id.security.svc.cluster.local:1411
+    apiKeySecretRef:
+      name: pocket-id-operator-api-key
+      key: API_KEY
