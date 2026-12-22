@@ -1,9 +1,8 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
-# OpenTelemetry Collector for AI usage telemetry. Claude Code (on the Macs and
-# the agent VM) and the Hermes usage script push OTLP/HTTP here. Metrics go to
-# Prometheus through the collector's /metrics endpoint (ServiceMonitor below);
-# logs, which carry Claude Code's per-request events, go to Loki's OTLP endpoint.
+# OpenTelemetry Collector. Clients on the Macs and the agent VM push OTLP/HTTP
+# here. Metrics go to Prometheus through the collector's /metrics endpoint
+# (ServiceMonitor below); logs go to Loki's OTLP endpoint.
 #
 # Two ways in, both requiring the bearer token:
 # - https://otel.${SECRET_DOMAIN} on the internal gateway, for the LAN, USER
@@ -88,15 +87,13 @@ spec:
                 check_interval: 1s
                 limit_percentage: 80
                 spike_limit_percentage: 20
-              # Claude Code sends delta sums unless told otherwise; Prometheus
-              # needs cumulative ones.
+              # Some clients send delta sums; Prometheus needs cumulative ones.
               deltatocumulative: {}
               batch: {}
             exporters:
               prometheus:
                 endpoint: 0.0.0.0:8889
-                # claude_code.token.usage becomes claude_code_token_usage, with
-                # no unit or _total suffix.
+                # Dots become underscores, with no unit or _total suffix added.
                 add_metric_suffixes: false
                 resource_to_telemetry_conversion:
                   enabled: true

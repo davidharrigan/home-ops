@@ -96,9 +96,6 @@ spec:
           datasource: Prometheus
           gnetId: 21356
           revision: 3
-        # Apple Silicon power, GPU and temperatures on power, from macmon.
-        macmon:
-          url: https://raw.githubusercontent.com/vladkens/macmon/ee660bb486d97f2b7a7a304a827223ebbc4a0227/examples/grafana/grafana-dashboard.json
       kubernetes:
         kubernetes-overview:
           datasource:
