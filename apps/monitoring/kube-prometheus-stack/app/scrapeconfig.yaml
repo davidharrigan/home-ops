@@ -12,3 +12,26 @@ spec:
     - action: replace
       targetLabel: job
       replacement: node-exporter
+---
+# The Mac mini power: node_exporter (also serves the oMLX usage that a script
+# writes to its textfile collector) and macmon (Apple Silicon power, GPU and
+# temperatures). The router allows the cluster nodes to reach these ports.
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: power
+spec:
+  staticConfigs:
+    - targets:
+        - power.lan:9100
+      labels:
+        job: power-node-exporter
+    - targets:
+        - power.lan:9090
+      labels:
+        job: power-macmon
+  metricsPath: /metrics
+  relabelings:
+    - action: replace
+      targetLabel: instance
+      replacement: power
