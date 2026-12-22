@@ -1,0 +1,170 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+# OpenTelemetry Collector. Clients on the Macs and the agent VM push OTLP/HTTP
+# here. Metrics go to Prometheus through the collector's /metrics endpoint
+# (ServiceMonitor below); logs go to Loki's OTLP endpoint.
+#
+# Two ways in, both requiring the bearer token:
+# - https://otel.${SECRET_DOMAIN} on the internal gateway, for the LAN, USER
+#   and the tailnet. No external route, so no Cloudflare record.
+# - 192.168.42.55:4318 (plain HTTP), for the agent VM, whose network may reach
+#   only this address and port.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: otel-collector
+  namespace: monitoring
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: app-template
+      version: 5.4.0
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  values:
+    controllers:
+      otel-collector:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib
+              tag: 0.131.0@sha256:13b685dc9f68fbbb0fce06d3be84e9d70ba5b90085d79dcbd4c4c0d909ee2d6e
+            args:
+              - --config=/etc/otelcol/config.yaml
+            probes:
+              liveness: &probes
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /
+                    port: 13133
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              readiness: *probes
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: { type: RuntimeDefault }
+
+    configMaps:
+      config:
+        data:
+          config.yaml: |
+            extensions:
+              health_check:
+                endpoint: 0.0.0.0:13133
+              bearertokenauth:
+                filename: /etc/otelcol/auth/token
+            receivers:
+              otlp:
+                protocols:
+                  http:
+                    endpoint: 0.0.0.0:4318
+                    auth:
+                      authenticator: bearertokenauth
+            processors:
+              memory_limiter:
+                check_interval: 1s
+                limit_percentage: 80
+                spike_limit_percentage: 20
+              # Some clients send delta sums; Prometheus needs cumulative ones.
+              deltatocumulative: {}
+              batch: {}
+            exporters:
+              prometheus:
+                endpoint: 0.0.0.0:8889
+                # Dots become underscores, with no unit or _total suffix added.
+                add_metric_suffixes: false
+                resource_to_telemetry_conversion:
+                  enabled: true
+                metric_expiration: 15m
+              otlphttp/loki:
+                endpoint: http://loki.monitoring.svc.cluster.local:3100/otlp
+            service:
+              extensions: [health_check, bearertokenauth]
+              pipelines:
+                metrics:
+                  receivers: [otlp]
+                  processors: [memory_limiter, deltatocumulative, batch]
+                  exporters: [prometheus]
+                logs:
+                  receivers: [otlp]
+                  processors: [memory_limiter, batch]
+                  exporters: [otlphttp/loki]
+
+    service:
+      app:
+        controller: otel-collector
+        primary: true
+        ports:
+          otlp-http:
+            port: &otlp 4318
+          metrics:
+            port: 8889
+      lb:
+        controller: otel-collector
+        type: LoadBalancer
+        annotations:
+          io.cilium/lb-ipam-ips: "192.168.42.55"
+        ports:
+          otlp-http:
+            port: *otlp
+
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: metrics
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 30s
+
+    route:
+      app:
+        hostnames:
+          - "otel.${SECRET_DOMAIN}"
+        parentRefs:
+          - name: internal
+            namespace: networking
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *otlp
+
+    persistence:
+      config:
+        type: configMap
+        identifier: config
+        globalMounts:
+          - path: /etc/otelcol/config.yaml
+            subPath: config.yaml
+            readOnly: true
+      auth:
+        type: secret
+        name: otel-collector-secret
+        globalMounts:
+          - path: /etc/otelcol/auth
+            readOnly: true
