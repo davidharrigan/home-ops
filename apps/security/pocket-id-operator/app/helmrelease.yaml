@@ -1,0 +1,38 @@
+---
+# pocket-id-operator (github.com/aclerici38/pocket-id-operator), a community
+# operator, not part of Pocket ID. It keeps OIDC clients declared as
+# PocketIDOIDCClient resources in sync with the Pocket ID in pocket-id/ and
+# writes each client's ID and secret to a Secret next to it, so no client
+# secret is copied by hand.
+#
+# It does not deploy Pocket ID: instance/ adopts the existing one as an
+# external instance. The operator supports Pocket ID >=v3.0.0 <v4.0.0 and
+# crash loops on any other version, so hold a Pocket ID v4 update until the
+# operator supports it. Chart 1.2.0 pins the operator image by digest.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: pocket-id-operator
+  namespace: security
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: pocket-id-operator
+      version: 1.2.0
+      sourceRef:
+        kind: HelmRepository
+        name: pocket-id-operator
+        namespace: flux-system
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  values:
+    operator:
+      # Fetches a logo for each client from a CDN; nothing here needs it.
+      autoGenerateLogos: false
+    # The chart's bundled Pocket ID stays off: Pocket ID runs from pocket-id/.
+    pocket-id-instance:
+      instance:
+        enabled: false
