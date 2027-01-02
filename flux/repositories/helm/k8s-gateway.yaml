@@ -6,5 +6,5 @@ metadata:
   namespace: flux-system
 spec:
   type: oci
-  url: oci://codeberg.org/k8s-gateway/charts
+  url: oci://codefloe.com/k8s-gateway/charts
   interval: 1h
